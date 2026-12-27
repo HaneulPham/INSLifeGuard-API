@@ -55,4 +55,11 @@ test('Build valid Welfare Check test data', () => {
     expect(payload.UpdBy).toBe(payload.CreBy);
 
     expect(payload.UpdUuid).toBe(payload.CreUuid);
+    expect(payload.Style).toBe('Grid');
+    expect(payload.Occurrence).toBe('Daily');
+    expect(payload.ImpactsAdherence).toBe(false);
+    expect(payload.HasTaskOccurrences).toBe(false);
+
+    expect(payload.RemindType).toEqual(['Client']);
+    expect(payload.EscType).toEqual(['Client']);
 });
