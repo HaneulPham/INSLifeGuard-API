@@ -6,6 +6,7 @@ import {
 } from '../../config/env.config';
 
 import { AuthClient } from '../clients/auth.client';
+import { TaskClient } from '../clients/task.client';
 import { TokenManager } from '../utils/token-manager';
 import { generateHmacHash } from '../utils/hmac';
 
@@ -14,6 +15,7 @@ type AuthHeaders = {
     Hash: string;
     Authorization: string;
 };
+
 type BearerAuthHeaders = {
     Authorization: string;
 };
@@ -33,6 +35,30 @@ type ApiFixtures = {
 type WorkerFixtures = {
     tokenManager: TokenManager;
 };
+
+// Reusable staging endpoint validation.
+function getApiUrl(endpoint: string): URL {
+
+    if (
+        !endpoint.startsWith('/') ||
+        endpoint.startsWith('//')
+    ) {
+        throw new Error(
+            'A relative API endpoint is required'
+        );
+    }
+
+    const url = new URL(endpoint, envConfig.baseURL);
+
+    if (
+        url.origin !== envConfig.baseURL ||
+        url.hash
+    ) {
+        throw new Error('Invalid staging API endpoint');
+    }
+
+    return url;
+}
 
 export const test = base.extend<ApiFixtures, WorkerFixtures>({
 
@@ -64,28 +90,12 @@ export const test = base.extend<ApiFixtures, WorkerFixtures>({
         { scope: 'worker' }
     ],
 
-    // Test-scoped authentication header generator.
+    // Combined authentication: API key + Hash + bearer token.
     getAuthHeaders: async ({ tokenManager }, use) => {
 
         await use(async (endpoint: string) => {
 
-            if (
-                !endpoint.startsWith('/') ||
-                endpoint.startsWith('//')
-            ) {
-                throw new Error(
-                    'A relative API endpoint is required'
-                );
-            }
-
-            const url = new URL(endpoint, envConfig.baseURL);
-
-            if (
-                url.origin !== envConfig.baseURL ||
-                url.hash
-            ) {
-                throw new Error('Invalid staging API endpoint');
-            }
+            const url = getApiUrl(endpoint);
 
             const { apiKey, hmacSecret } =
                 getRequestAuthConfig();
@@ -104,6 +114,8 @@ export const test = base.extend<ApiFixtures, WorkerFixtures>({
             };
         });
     },
+
+    // Bearer-only authentication.
     getBearerAuthHeaders: async ({ tokenManager }, use) => {
 
         await use(async (endpoint: string) => {
@@ -117,6 +129,8 @@ export const test = base.extend<ApiFixtures, WorkerFixtures>({
             };
         });
     },
+
+    // Test-scoped Task API client.
     taskClient: async (
         { request, getBearerAuthHeaders },
         use
@@ -130,26 +144,5 @@ export const test = base.extend<ApiFixtures, WorkerFixtures>({
         await use(taskClient);
     }
 });
-function getApiUrl(endpoint: string): URL {
 
-    if (
-        !endpoint.startsWith('/') ||
-        endpoint.startsWith('//')
-    ) {
-        throw new Error(
-            'A relative API endpoint is required'
-        );
-    }
-
-    const url = new URL(endpoint, envConfig.baseURL);
-
-    if (
-        url.origin !== envConfig.baseURL ||
-        url.hash
-    ) {
-        throw new Error('Invalid staging API endpoint');
-    }
-
-    return url;
-}
 export { expect } from '@playwright/test';
