@@ -49,3 +49,27 @@ export function getRequestAuthConfig() {
         hmacSecret: getRequiredEnv('HMAC_HASH_SECRET')
     };
 }
+
+// Task creation and update identity.
+export function getTaskActorConfig() {
+
+    return {
+        Ten: getRequiredEnv('TENANT'),
+
+        CreBy: getRequiredEnv('CP_HANG_USERNAME'),
+
+        CreUuid: getRequiredEnv('CP_HANG_USER_UUID')
+    };
+}
+
+// Explicit permission to create a Welfare Check.
+export function ensureWelfareCheckCreationAllowed(): void {
+
+    if (process.env.RUN_WELFARE_CHECK_CREATE !== 'true') {
+
+        throw new Error(
+            'Welfare Check creation requires ' +
+            'RUN_WELFARE_CHECK_CREATE=true'
+        );
+    }
+}

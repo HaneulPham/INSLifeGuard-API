@@ -12,3 +12,6 @@ environments/*.env
 playwright-report/
 test-results/
 playwright/.auth/
+
+# Private Task test data
+test-data/aws-lifeguard/tasks/task.settings.json
