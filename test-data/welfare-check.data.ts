@@ -1,15 +1,20 @@
-import { randomUUID } from 'node:crypto';
 
-import type {
-    CreateWelfareCheckRequest
-} from '../src/models/task.model';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 
+import type {
+    CreateWelfareCheckRequest
+} from '../src/models/task.model';
+
 import {
     getTaskActorConfig
 } from '../config/env.config';
+
+// ==========================================
+// Welfare Check input type
+// ==========================================
 
 type WelfareCheckTestInput = Pick<
     CreateWelfareCheckRequest,
@@ -27,6 +32,10 @@ type WelfareCheckTestInput = Pick<
     | 'CreBy'
     | 'CreUuid'
 >;
+
+// ==========================================
+// Build Welfare Check request
+// ==========================================
 
 export function buildWelfareCheckRequest(
     input: WelfareCheckTestInput
@@ -70,113 +79,119 @@ export function buildWelfareCheckRequest(
 
         UpdBy: input.CreBy,
         UpdUuid: input.CreUuid
-    }
+    };
+}
 
-    // Validate private Welfare Check test settings.
-    const welfareCheckSettingsSchema = z.object({
+// ==========================================
+// Validate private Welfare Check settings
+// ==========================================
 
-        WelfareCheck: z.object({
+const welfareCheckSettingsSchema = z.object({
 
-            ClientUuid: z.guid(),
+    WelfareCheck: z.object({
 
-            FileUuid: z.guid(),
+        ClientUuid: z.guid(),
 
-            Category: z.guid(),
+        FileUuid: z.guid(),
 
-            StartAt: z.iso.datetime({
-                offset: true
-            }),
+        Category: z.guid(),
 
-            EndAt: z.iso.datetime({
-                local: true
-            }).refine(
-                value => !value.endsWith('Z'),
-                'EndAt must be a local date-time'
-            ),
+        StartAt: z.iso.datetime({
+            offset: true
+        }),
 
-            Schedules: z.array(
-                z.object({
+        EndAt: z.iso.datetime({
+            local: true
+        }).refine(
+            value => !value.endsWith('Z'),
+            'EndAt must be a local date-time'
+        ),
 
-                    ScheduleName: z.string().min(1),
+        Schedules: z.array(
+            z.object({
 
-                    ScheduleTime: z.object({
+                ScheduleName: z.string().min(1),
 
-                        Hours: z.number().int().min(0).max(23),
+                ScheduleTime: z.object({
 
-                        Minutes: z.number().int().min(0).max(59)
-                    })
+                    Hours: z.number().int().min(0).max(23),
+
+                    Minutes: z.number().int().min(0).max(59)
                 })
-            ).min(1),
+            })
+        ).min(1),
 
-            RemindAfter: z.number().int().nonnegative(),
+        RemindAfter: z.number().int().nonnegative(),
 
-            RemindType: z.array(z.string().min(1)).min(1),
+        RemindType: z.array(z.string().min(1)).min(1),
 
-            EscAfter: z.number().int().nonnegative(),
+        EscAfter: z.number().int().nonnegative(),
 
-            EscType: z.array(z.string().min(1)).min(1)
-        })
-    });
+        EscType: z.array(z.string().min(1)).min(1)
+    })
+});
 
-    // Load and build the staging Welfare Check request.
-    export function loadWelfareCheckRequest():
-        CreateWelfareCheckRequest {
+// ==========================================
+// Load and build Welfare Check request
+// ==========================================
 
-        const filePath = resolve(
-            process.cwd(),
-            'test-data/aws-lifeguard/tasks/task.settings.json'
+export function loadWelfareCheckRequest():
+    CreateWelfareCheckRequest {
+
+    const filePath = resolve(
+        process.cwd(),
+        'test-data/aws-lifeguard/tasks/task.settings.json'
+    );
+
+    let rawSettings: unknown;
+
+    try {
+
+        rawSettings = JSON.parse(
+            readFileSync(filePath, 'utf8')
         );
 
-        let rawSettings: unknown;
+    } catch {
 
-        try {
-
-            rawSettings = JSON.parse(
-                readFileSync(filePath, 'utf8')
-            );
-
-        } catch {
-
-            throw new Error(
-                'Unable to load Task test settings'
-            );
-        }
-
-        const result =
-            welfareCheckSettingsSchema.safeParse(rawSettings);
-
-        if (!result.success) {
-
-            const invalidFields = result.error.issues.map(
-                issue => issue.path.map(String).join('.')
-            );
-
-            throw new Error(
-                `Invalid Task settings: ${invalidFields.join(', ')}`
-            );
-        }
-
-        const actor = getTaskActorConfig();
-
-        if (!z.guid().safeParse(actor.CreUuid).success) {
-
-            throw new Error(
-                'CP_HANG_USER_UUID must be a valid GUID'
-            );
-        }
-
-        if (actor.Ten !== 'INS') {
-
-            throw new Error(
-                'Welfare Check test requires the INS tenant'
-            );
-        }
-
-        return buildWelfareCheckRequest({
-
-            ...result.data.WelfareCheck,
-
-            ...actor
-        });
+        throw new Error(
+            'Unable to load Task test settings'
+        );
     }
+
+    const result =
+        welfareCheckSettingsSchema.safeParse(rawSettings);
+
+    if (!result.success) {
+
+        const invalidFields = result.error.issues.map(
+            issue => issue.path.map(String).join('.')
+        );
+
+        throw new Error(
+            `Invalid Task settings: ${invalidFields.join(', ')}`
+        );
+    }
+
+    const actor = getTaskActorConfig();
+
+    if (!z.guid().safeParse(actor.CreUuid).success) {
+
+        throw new Error(
+            'CP_HANG_USER_UUID must be a valid GUID'
+        );
+    }
+
+    if (actor.Ten !== 'INS') {
+
+        throw new Error(
+            'Welfare Check test requires the INS tenant'
+        );
+    }
+
+    return buildWelfareCheckRequest({
+
+        ...result.data.WelfareCheck,
+
+        ...actor
+    });
 }
