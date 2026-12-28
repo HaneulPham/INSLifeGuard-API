@@ -26,14 +26,19 @@ test(
 
         ensureWelfareCheckCreationAllowed();
 
-        const payload = loadWelfareCheckRequest();
+        const payload = await test.step('Arrange: Prepare Welfare Check request data', async () => {
+            ensureWelfareCheckCreationAllowed();
+            return loadWelfareCheckRequest();
+        });
 
         // ==========================================
         // ACT
         // ==========================================
 
-        const response =
-            await taskClient.createWelfareCheck(payload);
+        const response = await test.step('Act: Create Welfare Check',
+            async () => {
+                return taskClient.createWelfareCheck(payload);
+            });
 
         try {
 
@@ -41,187 +46,221 @@ test(
             // ASSERT: HTTP response
             // ======================================
 
-            expect(response.status()).toBe(200);
+            await test.step('Asset: Validate HTTP response',
+                async () => {
+                    expect(response.status()).toBe(200);
 
-            expect(
-                response.headers()['content-type']
-            ).toMatch(/application\/json/i);
+                    expect(
+                        response.headers()['content-type']
+                    ).toMatch(/application\/json/i);
+                });
 
             // ======================================
             // ASSERT: Response schema
             // ======================================
 
-            const rawBody: unknown =
-                await response.json().catch(() => {
+            const body = await test.step('Assert: Validate response schema',
+                async () => {
+                    const rawBody: unknown =
+                        await response.json().catch(() => {
 
-                    throw new Error(
-                        'Welfare Check response is not valid JSON'
-                    );
-                });
+                            throw new Error(
+                                'Welfare Check response is not valid JSON'
+                            );
+                        });
 
-            const body =
-                validateWelfareCheckResponse(rawBody);
+                    return validateWelfareCheckResponse(rawBody);
+                }
+            );
 
             // ======================================
             // ASSERT: Client and file information
             // ======================================
 
-            expect(
-                body.ClientUuid === payload.ClientUuid,
-                'ClientUuid must match the request'
-            ).toBe(true);
+            await test.step('Assert: Validate client and file information',
+                async () => {
+                    expect(
+                        body.ClientUuid === payload.ClientUuid,
+                        'ClientUuid must match the request'
+                    ).toBe(true);
 
-            expect(
-                body.FileUuid === payload.FileUuid,
-                'FileUuid must match the request'
-            ).toBe(true);
+                    expect(
+                        body.FileUuid === payload.FileUuid,
+                        'FileUuid must match the request'
+                    ).toBe(true);
 
-            expect(body.Ten).toBe(payload.Ten);
+                    expect(body.Ten).toBe(payload.Ten);
 
-            expect(
-                body.Category === payload.Category,
-                'Category must match the request'
-            ).toBe(true);
+                    expect(
+                        body.Category === payload.Category,
+                        'Category must match the request'
+                    ).toBe(true);
+                }
+            );
 
             // ======================================
             // ASSERT: Task information
             // ======================================
 
-            expect(body.Title).toBe(payload.Title);
+            await test.step('Assert: Validate task information',
+                async () => {
+                    expect(body.Title).toBe(payload.Title);
 
-            expect(body.Type).toBe(payload.Type);
+                    expect(body.Type).toBe(payload.Type);
 
-            expect(body.SubType).toBe(payload.SubType);
+                    expect(body.SubType).toBe(payload.SubType);
 
-            expect(body.Status).toBe(payload.Status);
+                    expect(body.Status).toBe(payload.Status);
 
-            expect(body.Style).toBe(payload.Style);
+                    expect(body.Style).toBe(payload.Style);
 
-            expect(body.Occurrence).toBe(
-                payload.Occurrence
-            );
+                    expect(body.Occurrence).toBe(
+                        payload.Occurrence
+                    );
 
-            expect(body.Instructions).toBe(
-                payload.Instructions
-            );
+                    expect(body.Instructions).toBe(
+                        payload.Instructions
+                    );
 
-            expect(body.ButtonText).toBe(
-                payload.ButtonText
-            );
+                    expect(body.ButtonText).toBe(
+                        payload.ButtonText
+                    );
 
-            expect(body.ImpactsAdherence).toBe(
-                payload.ImpactsAdherence
-            );
+                    expect(body.ImpactsAdherence).toBe(
+                        payload.ImpactsAdherence
+                    );
 
-            expect(body.HasTaskOccurrences).toBe(
-                payload.HasTaskOccurrences
+                    expect(body.HasTaskOccurrences).toBe(
+                        payload.HasTaskOccurrences
+                    );
+                }
             );
 
             // ======================================
             // ASSERT: Task dates
             // ======================================
 
-            expect(
-                /(?:Z|[+-]\d{2}:\d{2})$/.test(body.StartAt),
-                'StartAt must contain a timezone'
-            ).toBe(true);
+            await test.step('Assert: Validate task dates',
+                async () => {
+                    expect(
+                        /(?:Z|[+-]\d{2}:\d{2})$/.test(body.StartAt),
+                        'StartAt must contain a timezone'
+                    ).toBe(true);
 
-            expect(Date.parse(body.StartAt)).toBe(
-                Date.parse(payload.StartAt)
+                    expect(Date.parse(body.StartAt)).toBe(
+                        Date.parse(payload.StartAt)
+                    );
+
+                    expect(body.EndAt).toBe(payload.EndAt);
+                }
             );
-
-            expect(body.EndAt).toBe(payload.EndAt);
 
             // ======================================
             // ASSERT: Schedules
             // ======================================
 
-            expect(body.Schedules).toHaveLength(
-                payload.Schedules.length
-            );
+            await test.step('Assert: Validate schedules',
+                async () => {
+                    expect(body.Schedules).toHaveLength(
+                        payload.Schedules.length
+                    );
 
-            const actualSchedules = body.Schedules.map(
-                schedule => JSON.stringify([
-                    schedule.ScheduleName,
-                    schedule.ScheduleTime.Hours,
-                    schedule.ScheduleTime.Minutes
-                ])
-            );
+                    const actualSchedules = body.Schedules.map(
+                        schedule => JSON.stringify([
+                            schedule.ScheduleName,
+                            schedule.ScheduleTime.Hours,
+                            schedule.ScheduleTime.Minutes
+                        ])
+                    );
 
-            const expectedSchedules = payload.Schedules.map(
-                schedule => JSON.stringify([
-                    schedule.ScheduleName,
-                    schedule.ScheduleTime.Hours,
-                    schedule.ScheduleTime.Minutes
-                ])
-            );
+                    const expectedSchedules = payload.Schedules.map(
+                        schedule => JSON.stringify([
+                            schedule.ScheduleName,
+                            schedule.ScheduleTime.Hours,
+                            schedule.ScheduleTime.Minutes
+                        ])
+                    );
 
-            expect(actualSchedules.sort()).toEqual(
-                expectedSchedules.sort()
-            );
+                    expect(actualSchedules.sort()).toEqual(
+                        expectedSchedules.sort()
+                    );
 
-            const scheduleUuids = body.Schedules.map(
-                schedule => schedule.Uuid
-            );
+                    const scheduleUuids = body.Schedules.map(
+                        schedule => schedule.Uuid
+                    );
 
-            expect(
-                new Set(scheduleUuids).size
-            ).toBe(payload.Schedules.length);
+                    expect(
+                        new Set(scheduleUuids).size
+                    ).toBe(payload.Schedules.length);
+                }
+            );
 
             // ======================================
             // ASSERT: Reminder configuration
             // ======================================
 
-            expect(body.RemindAfter).toBe(
-                payload.RemindAfter
-            );
+            await test.step('Assert: Validate reminder configuration',
+                async () => {
+                    expect(body.RemindAfter).toBe(
+                        payload.RemindAfter
+                    );
 
-            expect([...body.RemindType].sort()).toEqual(
-                [...payload.RemindType].sort()
+                    expect([...body.RemindType].sort()).toEqual(
+                        [...payload.RemindType].sort()
+                    );
+                }
             );
 
             // ======================================
             // ASSERT: Escalation configuration
             // ======================================
 
-            expect(body.EscAfter).toBe(
-                payload.EscAfter
-            );
+            await test.step('Assert: Validate Escalation configuration',
+                async () => {
+                    expect(body.EscAfter).toBe(
+                        payload.EscAfter
+                    );
 
-            expect([...body.EscType].sort()).toEqual(
-                [...payload.EscType].sort()
+                    expect([...body.EscType].sort()).toEqual(
+                        [...payload.EscType].sort()
+                    );
+                }
             );
 
             // ======================================
             // ASSERT: Audit information
             // ======================================
 
-            expect(
-                body.CreUuid === payload.CreUuid,
-                'CreUuid must match the request'
-            ).toBe(true);
+            await test.step('Assert: Validate audit information',
+                async () => {
+                    expect(
+                        body.CreUuid === payload.CreUuid,
+                        'CreUuid must match the request'
+                    ).toBe(true);
 
-            expect(
-                body.CreBy === payload.CreBy,
-                'CreBy must match the request'
-            ).toBe(true);
+                    expect(
+                        body.CreBy === payload.CreBy,
+                        'CreBy must match the request'
+                    ).toBe(true);
 
-            expect(
-                body.UpdUuid === payload.UpdUuid,
-                'UpdUuid must match the request'
-            ).toBe(true);
+                    expect(
+                        body.UpdUuid === payload.UpdUuid,
+                        'UpdUuid must match the request'
+                    ).toBe(true);
 
-            expect(
-                body.UpdBy === payload.UpdBy,
-                'UpdBy must match the request'
-            ).toBe(true);
+                    expect(
+                        body.UpdBy === payload.UpdBy,
+                        'UpdBy must match the request'
+                    ).toBe(true);
 
-            expect(body.CreAt).toBeGreaterThan(0);
+                    expect(body.CreAt).toBeGreaterThan(0);
 
-            expect(body.UpdAt).toBeGreaterThanOrEqual(
-                body.CreAt
+                    expect(body.UpdAt).toBeGreaterThanOrEqual(
+                        body.CreAt
+                    );
+
+                }
             );
-
         } finally {
 
             // Release HTTP response data from memory.

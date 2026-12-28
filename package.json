@@ -7,7 +7,8 @@
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "test:unit": "playwright test tests/unit",
-    "test:list": "playwright test --list"
+    "test:list": "playwright test --list",
+    "report": "playwright show-report"
   },
   "keywords": [],
   "author": "",
