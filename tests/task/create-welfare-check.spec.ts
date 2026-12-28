@@ -213,7 +213,7 @@ test(
             // ASSERT: Escalation configuration
             // ======================================
 
-            await test.step('Assert: Validate Escalation configuration',
+            await test.step('Assert: Validate escalation configuration',
                 async () => {
                     expect(body.EscAfter).toBe(
                         payload.EscAfter

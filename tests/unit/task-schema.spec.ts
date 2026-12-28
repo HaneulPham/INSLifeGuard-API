@@ -8,6 +8,13 @@ import {
     validateWelfareCheckResponse
 } from '../../src/schemas/task.schema';
 
+interface InvalidResponseScenario {
+    id: string;
+    title: string;
+    invalidResponse: unknown;
+    expectedError: string;
+}
+
 const request = buildWelfareCheckRequest({
 
     ClientUuid: '11111111-1111-4111-8111-111111111111',
@@ -119,3 +126,145 @@ test('Reject an invalid schedule hour', () => {
         validateWelfareCheckResponse(invalidResponse);
     }).toThrow('Schedules.0.ScheduleTime.Hours');
 });
+
+const invalidResponseScenarios: InvalidResponseScenario[] = [
+    {
+        id: 'SCHEMA001',
+        title: 'Reject an incorrect boolean data type',
+
+        invalidResponse: {
+            ...validResponse,
+            ImpactsAdherence: 'false'
+        },
+
+        expectedError: 'ImpactsAdherence'
+    },
+    {
+        id: 'SCHEMA002',
+        title: 'Reject an invalid schedule hour',
+
+        invalidResponse: {
+            ...validResponse,
+
+            Schedules: [
+                {
+                    ...validResponse.Schedules[0],
+
+                    ScheduleTime: {
+                        ...validResponse.Schedules[0].ScheduleTime,
+                        Hours: 24
+                    }
+                }
+            ]
+        },
+
+        expectedError: 'Schedules.0.ScheduleTime.Hours'
+    },
+    {
+        id: 'SCHEMA003',
+        title: 'Reject an invalid hour below minimum',
+
+        invalidResponse: {
+            ...validResponse,
+
+            Schedules: [
+                {
+                    ...validResponse.Schedules[0],
+
+                    ScheduleTime: {
+                        ...validResponse.Schedules[0].ScheduleTime,
+                        Hours: -1
+                    }
+                }
+            ]
+        },
+
+        expectedError: 'Schedules.0.ScheduleTime.Hours'
+    },
+    {
+        id: 'SCHEMA004',
+        title: 'Reject an invalid minute above maximum',
+
+        invalidResponse: {
+            ...validResponse,
+
+            Schedules: [
+                {
+                    ...validResponse.Schedules[0],
+
+                    ScheduleTime: {
+                        ...validResponse.Schedules[0].ScheduleTime,
+                        Minutes: 60
+                    }
+                }
+            ]
+        },
+
+        expectedError: 'Schedules.0.ScheduleTime.Minutes'
+    },
+    {
+        id: 'SCHEMA005',
+        title: 'Reject an invalid minute below minimum',
+
+        invalidResponse: {
+            ...validResponse,
+
+            Schedules: [
+                {
+                    ...validResponse.Schedules[0],
+
+                    ScheduleTime: {
+                        ...validResponse.Schedules[0].ScheduleTime,
+                        Minutes: -1
+                    }
+                }
+            ]
+        },
+
+        expectedError: 'Schedules.0.ScheduleTime.Minutes'
+    },
+    {
+        id: 'SCHEMA006',
+        title: 'Reject an invalid empty schedules',
+
+        invalidResponse: {
+            ...validResponse,
+
+            Schedules: [
+            ]
+        },
+
+        expectedError: 'Schedules'
+    }
+];
+
+for (const scenario of invalidResponseScenarios) {
+
+    test(
+        `${scenario.id} - ${scenario.title}`,
+        async () => {
+
+            const invalidResponse = await test.step(
+                'Arrange: Prepare invalid response',
+                async () => {
+                    return scenario.invalidResponse;
+                }
+            );
+
+            await test.step(
+                'Act and Assert: Reject invalid response',
+                async () => {
+
+                    expect(() => {
+
+                        validateWelfareCheckResponse(
+                            invalidResponse
+                        );
+
+                    }).toThrow(scenario.expectedError);
+
+                }
+            );
+        }
+    );
+}
