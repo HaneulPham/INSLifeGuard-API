@@ -24,8 +24,6 @@ test(
         // ARRANGE
         // ==========================================
 
-        ensureWelfareCheckCreationAllowed();
-
         const payload = await test.step('Arrange: Prepare Welfare Check request data', async () => {
             ensureWelfareCheckCreationAllowed();
             return loadWelfareCheckRequest();
@@ -46,7 +44,7 @@ test(
             // ASSERT: HTTP response
             // ======================================
 
-            await test.step('Asset: Validate HTTP response',
+            await test.step('Assert: Validate HTTP response',
                 async () => {
                     expect(response.status()).toBe(200);
 
